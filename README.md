@@ -45,7 +45,7 @@ Full installation, framework guides (**HTML**, **Laravel**, **React**, **Next.js
 
 - In-app interactive guide: **Docs** (`/docs`) or **Projects** (`/projects`) with your live `pk_live_...` key pre-filled.
 - Repository guide (Indonesian): [docs/INTEGRATION.md](docs/INTEGRATION.md).
-- **OpenTelemetry Hybrid Tracing (Option C):** See [docs/INTEGRATION.md](docs/INTEGRATION.md) or `/docs#opentelemetry` for setup.
+- **OpenTelemetry Hybrid Tracing:** See [docs/INTEGRATION.md](docs/INTEGRATION.md) or `/docs#opentelemetry` for setup.
 
 ```text
 Browser SDK (POST /api/orders)
