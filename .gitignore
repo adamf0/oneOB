@@ -1,0 +1,8 @@
+backend/target/
+sdk/node_modules/
+sdk/dist/
+dashboard/node_modules/
+dashboard/dist/
+data/
+.env
+.DS_Store

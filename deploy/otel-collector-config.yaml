@@ -1,0 +1,44 @@
+# Hybrid OpenTelemetry Collector configuration (Option C).
+# Receives OTLP from your backend apps (gRPC :4317 or HTTP :4318) and fans out to:
+#   1. SessionReplay POST /v1/traces (OTLP/HTTP JSON + gzip, correlated via session.replay.id / trace_id)
+#   2. Optional secondary APM such as Grafana Tempo or Jaeger (uncomment otlp/secondary below)
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 2s
+    limit_mib: 120
+    spike_limit_mib: 32
+  batch:
+    send_batch_size: 256
+    timeout: 2s
+
+exporters:
+  # Required: forwards spans to SessionReplay using OTLP/HTTP JSON (note: encoding: json is required).
+  # On OpenTelemetry Collector >= 0.140 you may rename "otlphttp" to "otlp_http".
+  otlphttp/sessionreplay:
+    traces_endpoint: "${env:REPLAY_TRACES_ENDPOINT:-http://backend:8080/v1/traces}"
+    encoding: json
+    compression: gzip
+    headers:
+      X-Project-Key: "${env:REPLAY_PROJECT_KEY}"
+
+  # Optional: fan-out to Grafana Tempo or Jaeger (also add otlp/secondary to service.pipelines.traces.exporters).
+  # otlp/secondary:
+  #   endpoint: "${env:OTEL_SECONDARY_ENDPOINT:-jaeger:4317}"
+  #   tls:
+  #     insecure: true
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/sessionreplay]

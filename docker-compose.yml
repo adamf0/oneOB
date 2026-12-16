@@ -1,0 +1,111 @@
+services:
+  mariadb:
+    image: mariadb:11.4
+    restart: unless-stopped
+    mem_limit: 640m
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=384M
+      - --innodb-log-file-size=64M
+      - --max-connections=100
+      - --performance-schema=OFF
+      - --tmp-table-size=32M
+      - --max-heap-table-size=32M
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-change_root_password}
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-session_replay}
+      MARIADB_USER: ${MARIADB_USER:-replay}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-change_db_password}
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    mem_limit: 512m
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      BIND_ADDR: 0.0.0.0:8080
+      DATABASE_URL: mysql://${MARIADB_USER:-replay}:${MARIADB_PASSWORD:-change_db_password}@mariadb:3306/${MARIADB_DATABASE:-session_replay}
+      DATA_DIR: /data/replays
+      JWT_SECRET: ${JWT_SECRET:-replace-with-at-least-32-random-bytes-in-production}
+      DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-http://localhost}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@replay.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-ChangeMeNow!123}
+      ADMIN_NAME: ${ADMIN_NAME:-Platform Admin}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      ZSTD_LEVEL: ${ZSTD_LEVEL:-3}
+      MAX_INGEST_BYTES: ${MAX_INGEST_BYTES:-2097152}
+      RUST_LOG: ${RUST_LOG:-replay_backend=info,tower_http=warn}
+    volumes:
+      - replay_blobs:/data/replays
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  caddy:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    mem_limit: 128m
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Optional Option C hybrid collector: `docker compose --profile otel up -d`
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    profiles: ["otel"]
+    restart: unless-stopped
+    mem_limit: 160m
+    command: ["--config=/etc/otelcol/config.yaml"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      REPLAY_TRACES_ENDPOINT: ${REPLAY_TRACES_ENDPOINT:-http://backend:8080/v1/traces}
+      REPLAY_PROJECT_KEY: ${REPLAY_PROJECT_KEY:-}
+      OTEL_SECONDARY_ENDPOINT: ${OTEL_SECONDARY_ENDPOINT:-jaeger:4317}
+    ports:
+      - "127.0.0.1:${OTEL_GRPC_PORT:-4317}:4317"
+      - "127.0.0.1:${OTEL_HTTP_PORT:-4318}:4318"
+    volumes:
+      - ./deploy/otel-collector-config.yaml:/etc/otelcol/config.yaml:ro
+
+  # Optional local Jaeger UI for secondary fan-out: `docker compose --profile otel --profile otel-jaeger up -d`
+  jaeger:
+    image: jaegertracing/all-in-one:1.64.0
+    profiles: ["otel-jaeger"]
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:${JAEGER_UI_PORT:-16686}:16686"
+
+volumes:
+  mariadb_data:
+  replay_blobs:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SessionReplay SDK Integration Sandbox</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        max-width: 720px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        line-height: 1.5;
+        background: #f7f4ee;
+        color: #1c1917;
+      }
+      .card {
+        background: #fffdf9;
+        border: 1px solid #d6cebf;
+        border-radius: 6px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin-top: 0.75rem;
+      }
+      button {
+        min-height: 44px;
+        padding: 0.5rem 0.9rem;
+        border: 1px solid #736a5d;
+        border-radius: 4px;
+        background: #fffdf9;
+        color: #1c1917;
+        cursor: pointer;
+        font: inherit;
+      }
+      button.danger {
+        background: #b5301e;
+        border-color: #b5301e;
+        color: #ffffff;
+      }
+      code {
+        font-family: ui-monospace, monospace;
+        font-size: 0.875rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>SDK Integration Sandbox</h1>
+    <p>
+      Open this page with <code>?pk=pk_live_...&amp;endpoint=http://127.0.0.1:8080/v1/ingest</code> to record a real session with DOM replay, console logs, network calls, storage mutations, and friction triggers.
+    </p>
+
+    <div class="card">
+      <strong>Status:</strong> <span id="status">Waiting for project key query param (?pk=...)</span>
+      <div class="row">
+        <button type="button" id="btn-dom">Mutate DOM counter (<span id="count">0</span>)</button>
+        <button type="button" id="btn-storage">Mutate localStorage &amp; sessionStorage</button>
+        <button type="button" id="btn-console">Emit console log + warning</button>
+        <button type="button" id="btn-err" class="danger">Trigger uncaught JS error</button>
+      </div>
+      <div class="row">
+        <button type="button" id="btn-dead">Broken submit button (dead click)</button>
+        <button type="button" id="btn-net-ok">Call GET /health (200)</button>
+        <button type="button" id="btn-net-404">Call missing API (404)</button>
+        <button type="button" id="btn-loop">Simulate SPA route loop (/checkout x3)</button>
+        <button type="button" id="btn-flush">Flush telemetry now</button>
+      </div>
+    </div>
+
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('fresh') === '1') {
+        sessionStorage.removeItem('__sr_session_meta__');
+      }
+      const pk = params.get('pk');
+      const endpoint = params.get('endpoint') || 'http://127.0.0.1:8080/v1/ingest';
+      const sdkSrc = params.get('sdk') || 'http://127.0.0.1:8080/sdk/replay.umd.js';
+      const statusEl = document.getElementById('status');
+
+      localStorage.setItem('cart_currency', 'USD');
+      sessionStorage.setItem('checkout_step', 'shipping');
+
+      if (pk) {
+        const s = document.createElement('script');
+        s.src = sdkSrc;
+        s.setAttribute('data-project-key', pk);
+        s.setAttribute('data-endpoint', endpoint);
+        s.setAttribute('data-user-id', 'usr_demo_01');
+        s.setAttribute('data-user-email', 'qa@demo.local');
+        s.onload = () => {
+          statusEl.textContent = 'Recording active against ' + endpoint;
+        };
+        document.head.appendChild(s);
+      }
+
+      let count = 0;
+      document.getElementById('btn-dom').addEventListener('click', () => {
+        count += 1;
+        document.getElementById('count').textContent = String(count);
+      });
+
+      document.getElementById('btn-storage').addEventListener('click', () => {
+        localStorage.setItem('cart_items', String(count + 1));
+        sessionStorage.setItem('checkout_step', 'payment');
+        statusEl.textContent = 'Updated localStorage.cart_items and sessionStorage.checkout_step';
+      });
+
+      document.getElementById('btn-console').addEventListener('click', () => {
+        console.log('Demo checkout button inspected', { count });
+        console.warn('Promo code field left blank');
+        statusEl.textContent = 'Logged console.log and console.warn';
+      });
+
+      document.getElementById('btn-err').addEventListener('click', () => {
+        setTimeout(() => {
+          throw new Error('Checkout card validator threw TypeError');
+        }, 10);
+      });
+
+      // Intentionally does nothing so single clicks trigger dead_click and rapid clicks trigger rage_click.
+      document.getElementById('btn-dead').addEventListener('click', () => {});
+
+      document.getElementById('btn-net-ok').addEventListener('click', () => {
+        fetch(window.location.pathname).catch(() => {});
+      });
+
+      document.getElementById('btn-net-404').addEventListener('click', () => {
+        fetch(endpoint.replace('/v1/ingest', '/api/nonexistent-endpoint'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId: 99 }),
+        }).catch(() => {});
+      });
+
+      document.getElementById('btn-loop').addEventListener('click', () => {
+        const routes = ['/checkout', '/cart', '/checkout', '/cart', '/checkout'];
+        routes.forEach((route, idx) => {
+          setTimeout(() => {
+            history.pushState({}, '', route);
+          }, idx * 120);
+        });
+        statusEl.textContent = 'Navigated through /checkout 3 times';
+      });
+
+      document.getElementById('btn-flush').addEventListener('click', () => {
+        if (window.SessionReplay && window.SessionReplay.flush) {
+          window.SessionReplay.flush();
+          statusEl.textContent = 'Flushed telemetry batch';
+        }
+      });
+    </script>
+  </body>
+</html>

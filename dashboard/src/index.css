@@ -1,0 +1,353 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Light workbench palette (WCAG AA verified) */
+  --bg-canvas: #F3F5F8;
+  --bg-stage: #EAEEF4;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F8FAFC;
+  --ink-primary: #0F172A;
+  --ink-muted: #475569;
+  --ink-subtle: #64748B;
+  --border-subtle: #E2E8F0;
+  --border-control: #CBD5E1;
+  --border-strong: #94A3B8;
+
+  --accent: #155EEF;
+  --accent-hover: #104BC4;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #EFF4FF;
+
+  --status-err: #C81E1E;
+  --status-err-soft: #FEF2F2;
+  --status-warn: #B45309;
+  --status-warn-soft: #FFFBEB;
+  --status-ok: #0F766E;
+  --status-ok-soft: #F0FDFA;
+
+  /* 5-track session timeline colors */
+  --track-bg: #F1F5F9;
+  --track-pages: #1E293B;
+  --track-actions: #2563EB;
+  --track-cursor: #E5A952;
+  --track-friction: #EA580C;
+  --track-errors: #DC2626;
+  --time-pill-bg: #111827;
+  --time-pill-ink: #FFFFFF;
+
+  --shadow-stage: 0 4px 20px rgb(15 23 42 / 0.08), 0 1px 3px rgb(15 23 42 / 0.06);
+  --shadow-modal: 0 20px 48px rgb(15 23 42 / 0.22);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]),
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #0F141D;
+  --bg-stage: #0B0F17;
+  --bg-surface: #161D29;
+  --bg-subtle: #1E2736;
+  --ink-primary: #F1F5F9;
+  --ink-muted: #94A3B8;
+  --ink-subtle: #94A3B8;
+  --border-subtle: #263143;
+  --border-control: #3B4961;
+  --border-strong: #64748B;
+
+  --accent: #60A5FA;
+  --accent-hover: #93C5FD;
+  --accent-ink: #0F141D;
+  --accent-soft: #17253B;
+
+  --status-err: #F87171;
+  --status-err-soft: #331B20;
+  --status-warn: #FBBF24;
+  --status-warn-soft: #332914;
+  --status-ok: #34D399;
+  --status-ok-soft: #122D28;
+
+  --track-bg: #1E2736;
+  --track-pages: #CBD5E1;
+  --track-actions: #60A5FA;
+  --track-cursor: #F5B95E;
+  --track-friction: #FB923C;
+  --track-errors: #F87171;
+  --time-pill-bg: #F1F5F9;
+  --time-pill-ink: #0F172A;
+
+  --shadow-stage: 0 8px 28px rgb(0 0 0 / 0.48);
+  --shadow-modal: 0 24px 56px rgb(0 0 0 / 0.65);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]),
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:where(a, button, input, select, textarea, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  font: inherit;
+  font-size: max(0.875rem, 14px);
+  color: var(--ink-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: 6px;
+}
+
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: max(1rem, 16px);
+  }
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--ink-subtle);
+  opacity: 0.9;
+}
+
+input:user-invalid,
+select:user-invalid,
+textarea:user-invalid {
+  border-color: var(--status-err);
+}
+
+/* Native modal dialog scroll containment */
+dialog.app-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(500px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow: var(--shadow-modal);
+}
+
+dialog.app-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.app-dialog::backdrop {
+  background: rgb(15 23 42 / 0.48);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Clean workbench data table with container-query mobile card reflow */
+.workbench-table-wrap {
+  container-type: inline-size;
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background-color: var(--bg-surface);
+}
+
+.workbench-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.workbench-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--bg-subtle);
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.workbench-table tbody td,
+.workbench-table tbody th {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.workbench-table tbody tr:last-child td,
+.workbench-table tbody tr:last-child th {
+  border-bottom: none;
+}
+
+.workbench-table tbody tr:hover {
+  background-color: var(--bg-subtle);
+}
+
+@container (width < 680px) {
+  .workbench-table,
+  .workbench-table thead,
+  .workbench-table tbody,
+  .workbench-table tr,
+  .workbench-table th,
+  .workbench-table td {
+    display: block;
+  }
+
+  .workbench-table thead {
+    display: none;
+  }
+
+  .workbench-table tbody tr {
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 0.85rem;
+  }
+
+  .workbench-table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .workbench-table tbody th,
+  .workbench-table tbody td {
+    border-bottom: none;
+    padding: 0.3rem 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .workbench-table tbody th::before,
+  .workbench-table tbody td::before {
+    content: attr(data-label);
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+}
+
+/* Right inspector sidebar tabs matching reference screenshot */
+.inspector-tablist {
+  display: flex;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+}
+
+.inspector-tab {
+  position: relative;
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0.65rem 0.75rem;
+  background: transparent;
+  border: 0;
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.inspector-tab:hover {
+  color: var(--ink-primary);
+}
+
+.inspector-tab[aria-selected="true"] {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.inspector-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2px solid var(--ink-primary);
+}
+
+/* Switch toggle for Skip inactive */
+.toggle-switch {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  border: 0;
+  padding: 2px;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.toggle-switch-knob {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background-color: #FFFFFF;
+  transition: transform 120ms ease;
+}
+
+/* Custom rrweb canvas cursor polish: use our 60fps GPU-interpolated overlay instead of rrweb's 50ms CSS left/top */
+.replayer-wrapper {
+  position: relative;
+  transform-origin: top left;
+}
+
+.replayer-wrapper iframe {
+  border: 0;
+  background: #FFFFFF;
+  display: block;
+}
+
+.rr-player-canvas .replayer-mouse,
+.rr-player-canvas .replayer-mouse-tail {
+  display: none !important;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+}
+
+.skip-link:focus {
+  left: 1rem;
+  top: 0.75rem;
+  z-index: 60;
+  padding: 0.6rem 0.9rem;
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 6px;
+  font-weight: 600;
+}

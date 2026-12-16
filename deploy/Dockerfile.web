@@ -1,0 +1,18 @@
+FROM node:22-alpine AS sdk-builder
+WORKDIR /src/sdk
+COPY sdk/package.json sdk/package-lock.json ./
+RUN npm ci
+COPY sdk/ ./
+RUN npm run build
+
+FROM node:22-alpine AS dashboard-builder
+WORKDIR /src/dashboard
+COPY dashboard/package.json dashboard/package-lock.json ./
+RUN npm ci
+COPY dashboard/ ./
+RUN npm run build
+
+FROM caddy:2-alpine
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=dashboard-builder /src/dashboard/dist /srv/dashboard
+COPY --from=sdk-builder /src/sdk/dist /srv/sdk
