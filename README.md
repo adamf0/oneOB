@@ -8,6 +8,7 @@ Self-hosted DOM session replay, DevTools telemetry (console, network headers/pay
 - `sdk/`: TypeScript browser tracker (`@replay/sdk`) built into ESM, CJS, and standalone UMD `<script>` bundles with `rrweb`, console/error, fetch/XHR, storage, rage/dead-click detection, `CompressionStream('gzip')`, and `sendBeacon` transport.
 - `dashboard/`: React 19 + TypeScript + Tailwind CSS console (`ProblemFinder`, real-time WebSocket `SessionsList` grouped by date and visitor, `SessionPlayer` with native `rrweb` `Replayer`, 6-lane timeline, 60fps cursor overlay, slow request/render indicators, and time-synced DevTools Inspector, `Projects`, interactive `Docs`, `TeamUsers`, `Login`).
 - `deploy/`: Production `Caddyfile` and multi-stage static web image.
+- `dev.sh`: One-command local development script that runs Rust (`cargo watch`) and React (`vite`) together.
 - `docker-compose.yml`: Single-VPS production stack (MariaDB 11.4 + Rust backend + Caddy) capped under 1.3 GB total RAM.
 
 ## Storage Architecture
@@ -44,6 +45,29 @@ Full installation, framework guides (**HTML**, **Laravel**, **React**, **Next.js
 
 - In-app interactive guide: **Docs** (`/docs`) or **Projects** (`/projects`) with your live `pk_live_...` key pre-filled.
 - Repository guide (Indonesian): [docs/INTEGRATION.md](docs/INTEGRATION.md).
+- **OpenTelemetry Hybrid Tracing (Option C):** See [docs/INTEGRATION.md](docs/INTEGRATION.md) or `/docs#opentelemetry` for setup.
+
+```text
+Browser SDK (POST /api/orders)
+  ├── Header: X-Session-Replay-Id: <uuid-sesi>
+  └── Header: traceparent: 00-<trace_id>-<span_id>-01   (per request)
+        │
+        ▼
+Backend App (Laravel / Node / Go / Rust / Python) + OpenTelemetry SDK
+  ├── Root span (HTTP POST /api/orders) -> attribute session.replay.id
+  ├── Child span (SQL query: SELECT/INSERT ...) -> duration ms
+  ├── Child span (business logic / service / Redis) -> duration ms
+  └── Span event (debug.dump / error) -> redacted key-value / JSON
+        │
+        ▼  (OTLP gRPC :4317 / HTTP :4318)
+OpenTelemetry Collector (deploy/otel-collector-config.yaml)
+  ├──► SessionReplay POST /v1/traces (OTLP/HTTP JSON + gzip -> MariaDB trace_spans)
+  └──► Grafana Tempo / Jaeger (optional fan-out via otlp/secondary)
+        ▲
+        │  GET /api/sessions/{id}/traces
+SessionPlayer -> DevTools -> Network -> POST /api/orders card
+  └── TRACE badge + span waterfall (SQL query, logic, redacted variable dump)
+```
 
 ### Plain HTML, Laravel Blade, or Inertia
 
@@ -73,15 +97,44 @@ identify(user.id, user.email);
 
 ## Local Development
 
+### Prerequisites
+
+- **Rust** (with `cargo-watch` for auto-reload):
+  ```bash
+  cargo install cargo-watch
+  ```
+- **Node.js 20+** and **npm**.
+- **MariaDB / MySQL** running locally (default `mysql://replay:replay_secret@127.0.0.1:3306/session_replay`).
+
+### Quick Start (Rust Watch + React Vite)
+
+Run both the Rust backend (`cargo watch -w src -w migrations -w Cargo.toml -x run`) and the React dashboard (`vite` with HMR on port `5173`) from one terminal:
+
+```bash
+./dev.sh
+```
+
+- **Dashboard Console:** http://127.0.0.1:5173/problems (default local login: `admin@replay.local` / `ChangeMeNow!123`; change `ADMIN_PASSWORD` in production; proxies `/api`, `/api/ws/*`, `/v1`, `/health`, and `/sdk` to `127.0.0.1:8080`).
+- **Rust Backend API:** http://127.0.0.1:8080/health (automatically rebuilds/restarts on changes in `backend/src`, `backend/migrations`, or `backend/Cargo.toml`).
+- On the first run, `./dev.sh` automatically builds `sdk/dist/replay.umd.js` if missing and runs `npm install` in `dashboard/` if `node_modules/` is absent.
+- Press `Ctrl+C` to stop both processes cleanly.
+- To override connection settings (note: `.env` is configured for Docker Compose, while `./dev.sh` uses `backend/src/config.rs` local defaults):
+
+```bash
+DATABASE_URL="mysql://root@127.0.0.1:3306/session_replay" ./dev.sh
+```
+
+### Manual Steps (Separate Terminals)
+
 ```bash
 # 1. Build SDK
 cd sdk && npm install && npm test && npm run build
 
-# 2. Start Rust backend (requires MariaDB/MySQL DATABASE_URL)
+# 2. Start Rust backend with auto-reload (requires MariaDB/MySQL DATABASE_URL)
 cd ../backend
-DATABASE_URL="mysql://root@127.0.0.1:3306/session_replay" \
+DATABASE_URL="mysql://replay:replay_secret@127.0.0.1:3306/session_replay" \
 SDK_DIST_DIR="../sdk/dist" \
-cargo run
+cargo watch -w src -w migrations -w Cargo.toml -x run
 
 # 3. Start Dashboard dev server
 cd ../dashboard && npm install && npm run dev
