@@ -37,7 +37,7 @@ export function Layout({ children }: { children: ReactNode }) {
               style={{ color: 'var(--ink-primary)' }}
             >
               <BrandMark />
-              <span>SessionReplay</span>
+              <span>OneOB</span>
             </NavLink>
 
             <nav aria-label="Primary" className="hidden md:flex items-center gap-1">

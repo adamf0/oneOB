@@ -1,0 +1,44 @@
+name: Publish SDK to Git Branch
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - sdk/package.json
+  workflow_dispatch:
+    inputs:
+      force_tag:
+        description: Overwrite existing sdk-v<version> tag if it already exists
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sdk/package-lock.json
+
+      - name: Publish prebuilt SDK to sdk-dist branch and tag
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          chmod +x ./scripts/publish-sdk-git.sh
+          EXTRA_FLAGS=""
+          if [[ "${{ inputs.force_tag }}" == "true" ]]; then
+            EXTRA_FLAGS="--force-tag"
+          fi
+          ./scripts/publish-sdk-git.sh \
+            "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" \
+            $EXTRA_FLAGS

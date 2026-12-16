@@ -36,6 +36,14 @@ export interface BackendGuide {
   code: (ctx: SnippetContext) => string;
 }
 
+export const SDK_GIT_PUBLISH_CMD = `# Once inside SessionReplay repo (or automatically via .github/workflows/publish-sdk.yml)
+./scripts/publish-sdk-git.sh git@github.com:USER/SessionReplay.git
+
+# Inside your application repo (works with npm, pnpm, yarn, and bun)
+npm install github:USER/SessionReplay#sdk-v0.1.0
+# Private repo via SSH / GitLab:
+# npm install git+ssh://git@github.com/USER/SessionReplay.git#sdk-v0.1.0`;
+
 export const SDK_NPM_PACK_CMD = `# Inside the SessionReplay repository (once per release)
 cd sdk && npm install && npm run build && npm pack
 # Produces: replay-sdk-0.1.0.tgz

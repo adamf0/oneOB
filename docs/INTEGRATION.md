@@ -37,8 +37,21 @@ https://replay.yourdomain.com/sdk/replay.umd.js
 
 Cocok untuk semua framework (HTML, Laravel, Next.js, SvelteKit, Qwik, Astro, Vue, Angular, WordPress, PHP, Go, Rails, Django).
 
-#### Opsi B: Paket NPM Self-Hosted (`@replay/sdk`)
-Karena `@replay/sdk` bersifat self-hosted (tidak dipublikasikan ke npmjs.com publik), buat tarball dari repositori ini atau pasang dari path lokal:
+#### Opsi B: Install `@replay/sdk` Langsung dari Git (branch `sdk-dist`)
+Karena `npm` standar mewajibkan `package.json` berada di root repo/branch (tidak mendukung subfolder `sdk/`), jalankan script rilis sekali untuk meng-push `package.json` + `dist/` (sudah *prebuilt* dan *zero-dependency* karena `rrweb` sudah di-bundle) ke branch `sdk-dist` + tag `sdk-v<versi>` (branch `main` tetap bersih):
+
+```bash
+# Di dalam repositori SessionReplay (atau otomatis via .github/workflows/publish-sdk.yml saat sdk/package.json naik versi)
+./scripts/publish-sdk-git.sh git@github.com:USER/SessionReplay.git
+
+# Di dalam proyek aplikasi Anda (kompatibel npm, pnpm, yarn, dan bun)
+npm install github:USER/SessionReplay#sdk-v0.1.0
+# Untuk repo private via SSH / GitLab:
+npm install git+ssh://git@github.com/USER/SessionReplay.git#sdk-v0.1.0
+```
+
+#### Opsi C: Tarball `npm pack` atau Path Lokal
+Jika belum memakai Git remote, buat tarball dari repositori ini atau pasang dari path lokal:
 
 ```bash
 # Di dalam repositori SessionReplay

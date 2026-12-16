@@ -9,7 +9,7 @@ export default defineConfig({
       formats: ['es', 'cjs', 'umd'],
       fileName: (format) => {
         if (format === 'es') return 'replay.es.js';
-        if (format === 'cjs') return 'replay.cjs.js';
+        if (format === 'cjs') return 'replay.cjs';
         return 'replay.umd.js';
       },
     },

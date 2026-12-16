@@ -4,6 +4,7 @@ import { api, type ProjectView } from '../api';
 import {
   BACKEND_GUIDES,
   FRAMEWORK_GUIDES,
+  SDK_GIT_PUBLISH_CMD,
   SDK_NPM_FILE_CMD,
   SDK_NPM_PACK_CMD,
   getFrameworkGuide,
@@ -369,10 +370,17 @@ export function Docs() {
               </div>
 
               <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-                <h3 className="text-sm font-semibold m-0">Option B: Self-hosted ESM package (@replay/sdk)</h3>
+                <h3 className="text-sm font-semibold m-0">Option B: Install @replay/sdk directly from Git or tarball</h3>
                 <p className="text-xs m-0" style={{ color: 'var(--ink-muted)' }}>
-                  <code className="font-mono-data">@replay/sdk</code> is self-hosted (not published on public npmjs.com). Pack it into a tarball from this repository or link a local path:
+                  <code className="font-mono-data">@replay/sdk</code> is self-hosted (not on public npmjs.com). Standard <code className="font-mono-data">npm</code> requires <code className="font-mono-data">package.json</code> at the branch root, so publish the prebuilt, zero-dependency bundle to the <code className="font-mono-data">sdk-dist</code> branch and pin a tag (or pack a local tarball):
                 </p>
+                <CodeBlock
+                  id="install-git"
+                  title="Publish to sdk-dist branch and install via Git"
+                  code={SDK_GIT_PUBLISH_CMD}
+                  copiedId={copiedId}
+                  onCopy={copyText}
+                />
                 <CodeBlock
                   id="install-pack"
                   title="Pack and install tarball"

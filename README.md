@@ -9,6 +9,7 @@ Self-hosted DOM session replay, DevTools telemetry (console, network headers/pay
 - `dashboard/`: React 19 + TypeScript + Tailwind CSS console (`ProblemFinder`, real-time WebSocket `SessionsList` grouped by date and visitor, `SessionPlayer` with native `rrweb` `Replayer`, 6-lane timeline, 60fps cursor overlay, slow request/render indicators, and time-synced DevTools Inspector, `Projects`, interactive `Docs`, `TeamUsers`, `Login`).
 - `deploy/`: Production `Caddyfile` and multi-stage static web image.
 - `dev.sh`: One-command local development script that runs Rust (`cargo watch`) and React (`vite`) together.
+- `scripts/publish-sdk-git.sh`: Builds `sdk/` and publishes a prebuilt, zero-dependency package to the `sdk-dist` Git branch and `sdk-v<version>` tag for direct `npm install` from Git.
 - `docker-compose.yml`: Single-VPS production stack (MariaDB 11.4 + Rust backend + Caddy) capped under 1.3 GB total RAM.
 
 ## Storage Architecture
@@ -82,7 +83,19 @@ SessionPlayer -> DevTools -> Network -> POST /api/orders card
 
 Call `window.SessionReplay?.identify(userId, email)` after authentication if you want sessions tagged with your user ID. Every session generates an RFC 4122 UUID v4 (read via `window.SessionReplay?.getSessionId()` and forwarded automatically as `X-Session-Replay-Id` on same-origin `fetch` and `XHR` requests; use `data-propagate-origins` for cross-origin APIs you own).
 
-### React, Next.js, or Vue (ESM)
+### React, Next.js, or Vue (ESM via Git)
+
+Publish the prebuilt SDK to branch `sdk-dist` + tag `sdk-v0.1.0` (automatically via `.github/workflows/publish-sdk.yml` when bumping `sdk/package.json` on `main`, or manually):
+
+```bash
+./scripts/publish-sdk-git.sh git@github.com:USER/SessionReplay.git
+```
+
+Install directly from Git in any JS/TS app (`npm`, `pnpm`, `yarn`, or `bun`):
+
+```bash
+npm install github:USER/SessionReplay#sdk-v0.1.0
+```
 
 ```ts
 import { initReplay, identify } from '@replay/sdk';

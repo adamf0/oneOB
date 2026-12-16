@@ -47,7 +47,7 @@ export function Login() {
       <header className="mx-auto w-full max-w-5xl flex items-center justify-between">
         <span className="inline-flex items-center gap-2 text-lg font-bold tracking-tight">
           <BrandMark />
-          <span>SessionReplay</span>
+          <span>OneOB</span>
         </span>
         <button
           type="button"
